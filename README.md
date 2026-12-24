@@ -51,3 +51,6 @@ psql -U postgres -h 127.0.0.1 -p 5433 -c "CREATE DATABASE thesis_eth_futures_ana
 
 #### Запусти приложение
 poetry run python -m src.main
+
+#### Остановить приложение
+Ctr + C
