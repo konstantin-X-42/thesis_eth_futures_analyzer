@@ -40,4 +40,3 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Фабрика настроек (исключает глобальное состояние при импорте)."""
     return Settings()  # type: ignore[call-arg]
-
