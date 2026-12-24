@@ -32,10 +32,22 @@ poetry add --group dev ruff mypy bandit pytest pytest-asyncio pytest-cov
 #### Сейчас секция dependencies в файле пустая — установи рабочие библиотеки для проекта
 poetry add pydantic pydantic-settings websockets sqlalchemy asyncpg
 
+#### Библиотека greenlet для асинхронной работы SQLAlchemy
+poetry add greenlet
+
 #### После этого проверь, что все инструменты запускаются без ошибок:
 poetry run ruff check .
 
 poetry run mypy src
 
-#### запусти автоформатер ruff
+#### Запусти автоформатер ruff
 poetry run ruff format .
+
+#### Выполни в терминале проверку порта 5433:
+Test-NetConnection -ComputerName 127.0.0.1 -Port 5433
+
+#### Создаём базу данных thesis_eth_futures_analyzer
+psql -U postgres -h 127.0.0.1 -p 5433 -c "CREATE DATABASE thesis_eth_futures_analyzer;"
+
+#### Запусти приложение
+poetry run python -m src.main
