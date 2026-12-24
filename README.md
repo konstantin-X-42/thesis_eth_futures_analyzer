@@ -37,3 +37,5 @@ poetry run ruff check .
 
 poetry run mypy src
 
+#### запусти автоформатер ruff
+poetry run ruff format .
