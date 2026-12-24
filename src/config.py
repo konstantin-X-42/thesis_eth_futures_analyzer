@@ -16,7 +16,9 @@ class Settings(BaseSettings):
         description="DSN-строка подключения к PostgreSQL",
     )
     binance_ws_url: WebsocketUrl = Field(
-        default="wss://fstream.binance.com/stream?streams=btcusdt@aggTrade/ethusdt@aggTrade", # type: ignore[assignment]
+        default="wss://stream.binance.com:9443/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker", # type: ignore[assignment]
+        # default="wss://https://binance.com",  # type: ignore[assignment]
+        # default="wss://fstream.binance.com/stream?streams=btcusdt@aggTrade/ethusdt@aggTrade", # type: ignore[assignment]
         description="URL публичного WebSocket-потока Binance Futures",
     )
     window_seconds: int = Field(

@@ -16,7 +16,8 @@ class _AggTradeData(BaseModel):
     """Валидация полезной нагрузки aggTrade с Binance Futures."""
 
     symbol: str = Field(alias="s")
-    price: float = Field(alias="p", gt=0.0)
+    price: float = Field(alias="c", gt=0.0) # заменил alias="p" на alias="c" (для miniTicker цена лежит в ключе "c"):
+    #price: float = Field(alias="p", gt=0.0)
     event_time_ms: int = Field(alias="E", gt=0)
 
 
