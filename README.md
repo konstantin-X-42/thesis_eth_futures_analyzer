@@ -54,3 +54,24 @@ poetry run python -m src.main
 
 #### Остановить приложение
 Ctr + C
+
+#### Запусти контейнер с базой данной одной командой
+docker compose up -d db
+
+
+#### Запускаем проверку безопасности Python-кода в папке src внутри виртуального окружения Poetry
+poetry run bandit -r src
+
+#### Вычисляет версии всех зависимостей Python-проекта по файлу pyproject.toml и записывает их в файл poetry.lock.
+poetry lock
+
+#### Пересобираем образы сервисов из docker-compose.yml и запускаем все контейнеры проекта в фоновом режиме
+docker compose up --build -d
+
+#### Выводим в терминал журнал работы (логи) конкретного контейнера с именем analyzer в режиме реального времени
+docker compose logs -f analyzer
+
+
+docker compose build --no-cache
+docker compose up -d
+docker compose logs -f analyzer
