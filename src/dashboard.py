@@ -99,7 +99,7 @@ HTML_PAGE = """<!DOCTYPE html>
                         data: [],
                         borderColor: '#ef4444',
                         borderWidth: 1.5,
-                        borderDash:,
+                        borderDash: [5, 5],
                         pointRadius: 0
                     },
                     {
@@ -107,7 +107,7 @@ HTML_PAGE = """<!DOCTYPE html>
                         data: [],
                         borderColor: '#ef4444',
                         borderWidth: 1.5,
-                        borderDash:,
+                        borderDash: [5, 5],
                         pointRadius: 0
                     }
                 ]

@@ -381,5 +381,3 @@ poetry run python -m src.dashboard
 Ctrl + C.
 #### 2. Останови контейнер базы данных
 docker compose down
-
-
