@@ -33,7 +33,7 @@ HTML_PAGE = """<!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <title>Мониторинг ETHUSDT vs BTCUSDT</title>
-    <script src="https://cdn[ТОЧКА]jsdelivr[ТОЧКА]net/npm/chart[ТОЧКА]js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 20px; }
         h1 { text-align: center; font-size: 22px; margin-bottom: 20px; }
