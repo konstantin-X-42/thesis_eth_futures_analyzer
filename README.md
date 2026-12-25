@@ -274,6 +274,9 @@ docker compose up --build -d
 ```bash
 poetry run ruff check .
 ```
+#### Проверяем код в проекте с помощью линтера ruff и автоматически исправляет все безопасные стилистические и синтаксические ошибки
+poetry run ruff check --fix .
+
 #### Запускаем статический анализатор типов mypy проверки кода внутри папки src (внутри виртуального окружения Poetry)
 ```bash
 poetry run mypy src
@@ -347,3 +350,5 @@ poetry add fastapi uvicorn
 #### Запускаем веб-сервер визуализации
 poetry run python -m src.dashboard
 
+#### Установливаем httpx в dev-зависимости
+poetry add --group dev httpx
