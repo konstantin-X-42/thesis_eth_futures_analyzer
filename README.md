@@ -195,6 +195,10 @@ git init
 ```bash
 git add .
 ```
+#### Работает точечно: берёт изменения только из repository.py, а остальные изменённые файлы пока не комитит
+```bash
+git add src/infrastructure/repository.py
+```
 ####	Сделайте самый первый коммит
 ```bash
 git commit -m "Initial commit"
@@ -340,3 +344,6 @@ docker compose stop db
 ```bash
 poetry add fastapi uvicorn
 ```
+#### Запускаем веб-сервер визуализации
+poetry run python -m src.dashboard
+
