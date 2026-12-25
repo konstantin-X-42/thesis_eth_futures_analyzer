@@ -1,4 +1,4 @@
-# Анализатор собственного движения цены ETHUSDT в реальном времени <img width="137" height="41" alt="Skypro" src="https://github.com/user-attachments/assets/ac708293-d4d3-4222-980d-a89643052ae0" />
+# Анализатор собственного движения цены ETH/USDT в реальном времени <img width="137" height="41" alt="Skypro" src="https://github.com/user-attachments/assets/ac708293-d4d3-4222-980d-a89643052ae0" />
 
 Программный комплекс на базе Python для выявления независимых ценовых движений `ETHUSDT` в реальном времени с математическим исключением рыночного влияния `BTCUSDT`.
 
