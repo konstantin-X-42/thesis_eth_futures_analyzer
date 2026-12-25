@@ -22,7 +22,7 @@ def test_analyzer_validation() -> None:
 
 def test_analyzer_filters_btc_influence() -> None:
     """Если ETH движется строго пропорционально BTC (beta=1), собственное движение ~ 0."""
-    analyzer = RollingBetaAnalyzer(window_size=20, alert_threshold=0.01)
+    analyzer = RollingBetaAnalyzer(window_size=10, alert_threshold=0.01)
     base_time = datetime(2026, 1, 1, tzinfo=UTC)
     btc = 50000.0
     eth = 3000.0
@@ -36,8 +36,8 @@ def test_analyzer_filters_btc_influence() -> None:
         last_result = analyzer.process_point(point)
 
     assert last_result is not None
-    assert last_result.beta == pytest.approx(1.0, rel=1e-2)
-    assert abs(last_result.own_window_return) < 1e-4
+    assert last_result.beta == pytest.approx(1.0, rel=1e-4)
+    assert abs(last_result.own_window_return) < 1e-12
     assert last_result.is_alert is False
 
 
