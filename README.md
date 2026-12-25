@@ -282,14 +282,15 @@ poetry run bandit -r src
 ```bash
 poetry run pytest
 ```
----
-### Вариант 1. Запустить всё в Docker 
-
----
 #### Пересобираем Docker-образы «с чистого листа», игнорируя сохраненный кэш предыдущих сборок, не запускает сами контейнеры
 ```bash
 docker compose build --no-cache
 ```
+---
+### Вариант 1. Запустить всё в Docker 
+
+---
+
 #### Запустить все сервисы (контейнеры), описанные в файле docker-compose.yml, в фоновом режиме
 ```bash
 docker compose up -d
@@ -330,4 +331,12 @@ Ctr + C
 #### Остановить контейнер с базой данных PostgreSQL
 ```bash
 docker compose stop db
+```
+
+
+
+
+#### Устанавливаем веб-фреймворк fastapi и сервер uvicorn
+```bash
+poetry add fastapi uvicorn
 ```
