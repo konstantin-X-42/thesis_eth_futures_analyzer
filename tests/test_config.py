@@ -18,4 +18,3 @@ def test_settings_validation() -> None:
             database_url="not_a_postgres_url",  # type: ignore[arg-type]
             log_level="INVALID_LEVEL",
         )
-
