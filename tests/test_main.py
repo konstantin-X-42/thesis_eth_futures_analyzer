@@ -11,7 +11,7 @@ async def test_run_service_pipeline() -> None:
     """Интеграционный тест цикла обработки тиков и корректного закрытия ресурсов."""
     fake_settings = Settings(
         database_url="postgresql+asyncpg://user:pass@localhost:5432/db",  # type: ignore[arg-type]
-        window_seconds=5,
+        window_seconds=60,
         alert_threshold=0.01,
     )
 

@@ -35,10 +35,6 @@ poetry add pydantic pydantic-settings websockets sqlalchemy asyncpg
 #### Библиотека greenlet для асинхронной работы SQLAlchemy
 poetry add greenlet
 
-#### После этого проверь, что все инструменты запускаются без ошибок:
-poetry run ruff check .
-
-poetry run mypy src
 
 #### Запусти автоформатер ruff
 poetry run ruff format .
@@ -59,9 +55,6 @@ Ctr + C
 docker compose up -d db
 
 
-#### Запускаем проверку безопасности Python-кода в папке src внутри виртуального окружения Poetry
-poetry run bandit -r src
-
 #### Вычисляет версии всех зависимостей Python-проекта по файлу pyproject.toml и записывает их в файл poetry.lock
 poetry lock
 
@@ -74,3 +67,14 @@ docker compose build --no-cache
 docker compose up -d
 #### Выводим в терминал журнал работы (логи) конкретного контейнера с именем analyzer в режиме реального времени
 docker compose logs -f analyzer
+
+
+
+#### Запускает линтер ruff для проверки качества, стиля и поиска потенциальных ошибок во всех Python-файлах проекта
+poetry run ruff check .
+#### Запускает статический анализатор типов mypy проверки кода внутри папки src (внутри виртуального окружения Poetry)
+poetry run mypy src
+#### Запускаем проверку безопасности Python-кода в папке src внутри виртуального окружения Poetry
+poetry run bandit -r src
+#### Запускаем тестирование проекта (через библиотеку pytest) внутри изолированного виртуального окружения
+poetry run pytest
