@@ -1,3 +1,4 @@
+from sqlalchemy import select  # web импорт функции select для выборки данных из БД
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from src.domain.models import AnalysisResult
@@ -45,3 +46,13 @@ class MarketRepository:
                         ),
                     )
                     session.add(alert)
+
+    # web метод для получения последних N расчётных точек для построения графиков
+    async def get_recent_metrics(self, limit: int = 300) -> list[MarketMetricORM]:
+        """Возвращает последние N расчётных точек в хронологическом порядке."""
+        async with self._session_factory() as session:  # web открываем асинхронную сессию чтения
+            # web формируем запрос: сортируем от новых записей к старым и берём limit штук
+            stmt = select(MarketMetricORM).order_by(MarketMetricORM.timestamp.desc()).limit(limit)
+            rows = (await session.execute(stmt)).scalars().all()
+            # web разворачиваем список (от старых к новым), чтобы время на графике шло слева направо
+            return list(reversed(rows))
