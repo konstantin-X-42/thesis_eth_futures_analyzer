@@ -352,3 +352,34 @@ poetry run python -m src.dashboard
 
 #### Установливаем httpx в dev-зависимости
 poetry add --group dev httpx
+
+
+### Запуск и остановка с вебкой
+
+---
+Вариант 1. Гибридный запуск (рекомендуемый)
+
+---
+#### Запусти базу данных и анализатор цен в фоне
+docker compose up -d
+#### Запусти веб-сервер с графиками
+poetry run python -m src.dashboard
+#### Остановить Docker Compose и удалить контейнеры
+```bash
+docker compose down
+```
+---
+Вариант 2. Полностью локальный запуск через Poetry (для отладки в PyCharm)
+
+---
+#### 1. Вкладка терминала 1 — запусти только базу PostgreSQL и анализатор
+docker compose up -d db
+poetry run python -m src.main
+#### 2. Вкладка терминала 2 — запусти веб-сервер графиков:powershell
+poetry run python -m src.dashboard
+#### Остановка d обеих вкладках терминала нажми
+Ctrl + C.
+#### 2. Останови контейнер базы данных
+docker compose down
+
+

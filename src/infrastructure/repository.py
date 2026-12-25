@@ -56,3 +56,12 @@ class MarketRepository:
             rows = (await session.execute(stmt)).scalars().all()
             # web разворачиваем список (от старых к новым), чтобы время на графике шло слева направо
             return list(reversed(rows))
+
+    # web метод для получения последних N сработавших алертов из таблицы price_alerts
+    async def get_recent_alerts(self, limit: int = 10) -> list[PriceAlertORM]:
+        """Возвращает последние сработавшие алерты."""
+        async with self._session_factory() as session:  # web открываем сессию чтения
+            # web выбираем последние алерты, отсортированные по убыванию времени
+            stmt = select(PriceAlertORM).order_by(PriceAlertORM.created_at.desc()).limit(limit)
+            rows = (await session.execute(stmt)).scalars().all()
+            return list(rows)
