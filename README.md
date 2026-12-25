@@ -381,3 +381,6 @@ poetry run python -m src.dashboard
 Ctrl + C.
 #### 2. Останови контейнер базы данных
 docker compose down
+
+#### Очистить старые алерты
+docker exec -it eth_analyzer_db psql -U eth_user -d eth_analyzer -c "TRUNCATE TABLE price_alerts;"

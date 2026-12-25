@@ -35,26 +35,35 @@ HTML_PAGE = """<!DOCTYPE html>
     <title>Мониторинг ETHUSDT vs BTCUSDT</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 20px; }
-        h1 { text-align: center; font-size: 22px; margin-bottom: 20px; }
-        .grid { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1200px; margin: 0 auto; }
-        .card { background: #1e293b; padding: 16px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-        canvas { max-height: 230px; }
-        .alerts-title { font-size: 16px; font-weight: bold; margin-bottom: 10px; color: #f87171; }
-        .alert-item { padding: 8px 12px; margin-bottom: 6px; background: #450a0a; border-left: 4px solid #ef4444;
-                      border-radius: 4px; font-size: 14px; }
-        .no-alerts { color: #94a3b8; font-size: 14px; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #0b1120; color: #f8fafc; margin: 16px; }
+        h1 { text-align: center; font-size: 20px; margin-bottom: 16px; color: #e2e8f0; }
+        .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+        .row-top { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .card { background: #1e293b; padding: 14px; border-radius: 10px; border: 1px solid #334155; }
+        canvas { max-height: 210px; }
+        #ownChart { max-height: 240px; }
+        .alerts-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .alerts-title { font-size: 15px; font-weight: 600; color: #f87171; }
+        .badge { background: #334155; padding: 2px 10px; border-radius: 12px; font-size: 13px; color: #38bdf8; }
+        .alert-item { padding: 7px 12px; margin-bottom: 5px; background: rgba(127, 29, 29, 0.45);
+                      border-left: 3px solid #ef4444; border-radius: 4px; font-size: 13px; }
+        .no-alerts { color: #94a3b8; font-size: 13px; padding: 8px 0; }
     </style>
 </head>
 <body>
-    <h1>Анализ собственного движения ETHUSDT в реальном времени (окно 60 мин)</h1>
-    <div class="grid">
-        <div class="card"><canvas id="btcChart"></canvas></div>
-        <div class="card"><canvas id="ethChart"></canvas></div>
+    <h1>Мониторинг собственного движения ETHUSDT в реальном времени (окно 60 мин)</h1>
+    <div class="container">
+        <div class="row-top">
+            <div class="card"><canvas id="btcChart"></canvas></div>
+            <div class="card"><canvas id="ethChart"></canvas></div>
+        </div>
         <div class="card"><canvas id="ownChart"></canvas></div>
         <div class="card">
-            <div class="alerts-title">Журнал последних алертов (из БД price_alerts)</div>
-            <div id="alertsList" class="no-alerts">Загрузка данных...</div>
+            <div class="alerts-header">
+                <span class="alerts-title">Журнал аномальных отклонений (БД price_alerts)</span>
+                <span id="thresholdBadge" class="badge">Порог: +-1.00%</span>
+            </div>
+            <div id="alertsList" class="no-alerts">Аномальных отклонений сверх порога не зафиксировано.</div>
         </div>
     </div>
     <script>
@@ -69,10 +78,10 @@ HTML_PAGE = """<!DOCTYPE html>
                     animation: false,
                     responsive: true,
                     scales: {
-                        x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 } },
-                        y: { ticks: { color: '#94a3b8' } }
+                        x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 }, grid: { color: '#334155' } },
+                        y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
                     },
-                    plugins: { legend: { labels: { color: '#f8fafc', font: { size: 14 } } } }
+                    plugins: { legend: { labels: { color: '#f8fafc', font: { size: 13 } } } }
                 }
             });
         }
@@ -80,7 +89,6 @@ HTML_PAGE = """<!DOCTYPE html>
         const btcChart = createBaseChart(document.getElementById('btcChart'), 'Цена BTCUSDT ($)', '#f59e0b');
         const ethChart = createBaseChart(document.getElementById('ethChart'), 'Цена ETHUSDT ($)', '#3b82f6');
 
-        // web третий график с кривой собственного движения и двумя красными линиями порогов
         const ownChart = new Chart(document.getElementById('ownChart'), {
             type: 'line',
             data: {
@@ -90,12 +98,14 @@ HTML_PAGE = """<!DOCTYPE html>
                         label: 'Собственное движение ETHUSDT за 60 мин (%)',
                         data: [],
                         borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
                         borderWidth: 2,
                         pointRadius: 2,
                         pointBackgroundColor: []
                     },
                     {
-                        label: 'Верхний порог алерта (+%)',
+                        label: 'Порог алерта (+%)',
                         data: [],
                         borderColor: '#ef4444',
                         borderWidth: 1.5,
@@ -103,7 +113,7 @@ HTML_PAGE = """<!DOCTYPE html>
                         pointRadius: 0
                     },
                     {
-                        label: 'Нижний порог алерта (-%)',
+                        label: 'Порог алерта (-%)',
                         data: [],
                         borderColor: '#ef4444',
                         borderWidth: 1.5,
@@ -116,8 +126,8 @@ HTML_PAGE = """<!DOCTYPE html>
                 animation: false,
                 responsive: true,
                 scales: {
-                    x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 } },
-                    y: { ticks: { color: '#94a3b8' } }
+                    x: { ticks: { color: '#94a3b8', maxTicksLimit: 12 }, grid: { color: '#334155' } },
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
                 },
                 plugins: { legend: { labels: { color: '#f8fafc', font: { size: 13 } } } }
             }
@@ -134,6 +144,7 @@ HTML_PAGE = """<!DOCTYPE html>
             const data = payload.metrics;
             const thresholdPct = payload.threshold_pct;
             const labels = data.map(d => d.time);
+            document.getElementById('thresholdBadge').textContent = `Порог алерта: +-${thresholdPct}%`;
 
             btcChart.data.labels = labels;
             btcChart.data.datasets[0].data = data.map(d => d.btc);
@@ -143,20 +154,23 @@ HTML_PAGE = """<!DOCTYPE html>
             ethChart.data.datasets[0].data = data.map(d => d.eth);
             ethChart.update();
 
-            // web подсвечиваем красным точки, где модуль отклонения превысил порог
+            // web показываем красные линии порогов только когда движение приближается к порогу (> 50% от порога),
+            // чтобы на спокойном рынке не сплющивать масштаб графика
+            const maxAbs = Math.max(...data.map(d => Math.abs(d.own_pct)), 0);
+            const showBounds = maxAbs >= thresholdPct * 0.5;
+
             const pointColors = data.map(d => Math.abs(d.own_pct) >= thresholdPct ? '#ef4444' : '#10b981');
             ownChart.data.labels = labels;
             ownChart.data.datasets[0].data = data.map(d => d.own_pct);
             ownChart.data.datasets[0].pointBackgroundColor = pointColors;
-            ownChart.data.datasets[1].data = data.map(() => thresholdPct);
-            ownChart.data.datasets[2].data = data.map(() => -thresholdPct);
+            ownChart.data.datasets[1].data = showBounds ? data.map(() => thresholdPct) : [];
+            ownChart.data.datasets[2].data = showBounds ? data.map(() => -thresholdPct) : [];
             ownChart.update();
 
-            // web обновляем блок с последними алертами под графиками
             const alertsContainer = document.getElementById('alertsList');
             if (alerts.length === 0) {
                 alertsContainer.className = 'no-alerts';
-                alertsContainer.textContent = 'Алертов за выбранный период пока не зафиксировано.';
+                alertsContainer.textContent = 'Аномальных отклонений сверх порога не зафиксировано.';
             } else {
                 alertsContainer.className = '';
                 alertsContainer.innerHTML = alerts.map(
@@ -170,6 +184,151 @@ HTML_PAGE = """<!DOCTYPE html>
     </script>
 </body>
 </html>"""
+
+
+# ------ранее код ущемленный но рабочий-----------
+# HTML_PAGE = """<!DOCTYPE html>
+# <html lang="ru">
+# <head>
+#     <meta charset="UTF-8">
+#     <title>Мониторинг ETHUSDT vs BTCUSDT</title>
+#     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+#     <style>
+#         body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 20px; }
+#         h1 { text-align: center; font-size: 22px; margin-bottom: 20px; }
+#         .grid { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1200px; margin: 0 auto; }
+#         .card { background: #1e293b; padding: 16px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+#         canvas { max-height: 230px; }
+#         .alerts-title { font-size: 16px; font-weight: bold; margin-bottom: 10px; color: #f87171; }
+#         .alert-item { padding: 8px 12px; margin-bottom: 6px; background: #450a0a; border-left: 4px solid #ef4444;
+#                       border-radius: 4px; font-size: 14px; }
+#         .no-alerts { color: #94a3b8; font-size: 14px; }
+#     </style>
+# </head>
+# <body>
+#     <h1>Анализ собственного движения ETHUSDT в реальном времени (окно 60 мин)</h1>
+#     <div class="grid">
+#         <div class="card"><canvas id="btcChart"></canvas></div>
+#         <div class="card"><canvas id="ethChart"></canvas></div>
+#         <div class="card"><canvas id="ownChart"></canvas></div>
+#         <div class="card">
+#             <div class="alerts-title">Журнал последних алертов (из БД price_alerts)</div>
+#             <div id="alertsList" class="no-alerts">Загрузка данных...</div>
+#         </div>
+#     </div>
+#     <script>
+#         function createBaseChart(ctx, label, color) {
+#             return new Chart(ctx, {
+#                 type: 'line',
+#                 data: {
+#                     labels: [],
+#                     datasets: [{ label: label, data: [], borderColor: color, borderWidth: 2, pointRadius: 0 }]
+#                 },
+#                 options: {
+#                     animation: false,
+#                     responsive: true,
+#                     scales: {
+#                         x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 } },
+#                         y: { ticks: { color: '#94a3b8' } }
+#                     },
+#                     plugins: { legend: { labels: { color: '#f8fafc', font: { size: 14 } } } }
+#                 }
+#             });
+#         }
+#
+#         const btcChart = createBaseChart(document.getElementById('btcChart'), 'Цена BTCUSDT ($)', '#f59e0b');
+#         const ethChart = createBaseChart(document.getElementById('ethChart'), 'Цена ETHUSDT ($)', '#3b82f6');
+#
+#         // web третий график с кривой собственного движения и двумя красными линиями порогов
+#         const ownChart = new Chart(document.getElementById('ownChart'), {
+#             type: 'line',
+#             data: {
+#                 labels: [],
+#                 datasets: [
+#                     {
+#                         label: 'Собственное движение ETHUSDT за 60 мин (%)',
+#                         data: [],
+#                         borderColor: '#10b981',
+#                         borderWidth: 2,
+#                         pointRadius: 2,
+#                         pointBackgroundColor: []
+#                     },
+#                     {
+#                         label: 'Верхний порог алерта (+%)',
+#                         data: [],
+#                         borderColor: '#ef4444',
+#                         borderWidth: 1.5,
+#                         borderDash: [5, 5],
+#                         pointRadius: 0
+#                     },
+#                     {
+#                         label: 'Нижний порог алерта (-%)',
+#                         data: [],
+#                         borderColor: '#ef4444',
+#                         borderWidth: 1.5,
+#                         borderDash: [5, 5],
+#                         pointRadius: 0
+#                     }
+#                 ]
+#             },
+#             options: {
+#                 animation: false,
+#                 responsive: true,
+#                 scales: {
+#                     x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 } },
+#                     y: { ticks: { color: '#94a3b8' } }
+#                 },
+#                 plugins: { legend: { labels: { color: '#f8fafc', font: { size: 13 } } } }
+#             }
+#         });
+#
+#         async function updateDashboard() {
+#             const [metricsRes, alertsRes] = await Promise.all([
+#                 fetch('/api/metrics'),
+#                 fetch('/api/alerts')
+#             ]);
+#             const payload = await metricsRes.json();
+#             const alerts = await alertsRes.json();
+#
+#             const data = payload.metrics;
+#             const thresholdPct = payload.threshold_pct;
+#             const labels = data.map(d => d.time);
+#
+#             btcChart.data.labels = labels;
+#             btcChart.data.datasets[0].data = data.map(d => d.btc);
+#             btcChart.update();
+#
+#             ethChart.data.labels = labels;
+#             ethChart.data.datasets[0].data = data.map(d => d.eth);
+#             ethChart.update();
+#
+#             // web подсвечиваем красным точки, где модуль отклонения превысил порог
+#             const pointColors = data.map(d => Math.abs(d.own_pct) >= thresholdPct ? '#ef4444' : '#10b981');
+#             ownChart.data.labels = labels;
+#             ownChart.data.datasets[0].data = data.map(d => d.own_pct);
+#             ownChart.data.datasets[0].pointBackgroundColor = pointColors;
+#             ownChart.data.datasets[1].data = data.map(() => thresholdPct);
+#             ownChart.data.datasets[2].data = data.map(() => -thresholdPct);
+#             ownChart.update();
+#
+#             // web обновляем блок с последними алертами под графиками
+#             const alertsContainer = document.getElementById('alertsList');
+#             if (alerts.length === 0) {
+#                 alertsContainer.className = 'no-alerts';
+#                 alertsContainer.textContent = 'Алертов за выбранный период пока не зафиксировано.';
+#             } else {
+#                 alertsContainer.className = '';
+#                 alertsContainer.innerHTML = alerts.map(
+#                     a => `<div class="alert-item">[${a.time}] ${a.message}</div>`
+#                 ).join('');
+#             }
+#         }
+#
+#         setInterval(updateDashboard, 1000);
+#         updateDashboard();
+#     </script>
+# </body>
+# </html>"""
 
 
 # web маршрут главной страницы: отдаёт браузеру интерфейс с графиками и алертами
