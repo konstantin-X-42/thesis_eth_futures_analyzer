@@ -20,4 +20,3 @@ def test_ws_client_rejects_malformed_and_oversized() -> None:
     assert client._parse_message('{"stream":"s","data":{"s":"ETHUSDT","c":"-10","E":1}}') is None
     assert client._parse_message("x" * 200) is None
     assert client._parse_message(b"x" * 200) is None
-
