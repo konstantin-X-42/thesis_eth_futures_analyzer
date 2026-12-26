@@ -42,6 +42,8 @@ async def run_service() -> None:
 
     try:
         async for point in ws_client.stream_synced_points():
+            # web синхронизируем порог срабатывания алерта с БД на каждом тике
+            analyzer._alert_threshold = await repository.get_alert_threshold(settings.alert_threshold)
             result = analyzer.process_point(point)
             if result is None:
                 continue
