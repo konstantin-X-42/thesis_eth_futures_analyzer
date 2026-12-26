@@ -54,7 +54,7 @@ HTML_PAGE = """<!DOCTYPE html>
         .alerts-title { font-size: 15px; font-weight: 600; color: #f87171; }
         .header-actions { display: flex; align-items: center; gap: 10px; }
         .badge { background: #334155; padding: 4px 10px; border-radius: 12px; font-size: 13px; color: #38bdf8; }
-        .threshold-input { width: 70px; background: #0f172a; color: #f8fafc; border: 1px solid #475569;
+        .threshold-input { width: 50px; background: #0f172a; color: #f8fafc; border: 1px solid #475569;
                            border-radius: 6px; padding: 3px 8px; font-size: 13px; text-align: right; }
         .btn-apply { background: #0284c7; color: #ffffff; border: none; padding: 4px 12px;
                      border-radius: 6px; font-size: 13px; cursor: pointer; transition: background 0.2s; }
@@ -169,7 +169,7 @@ HTML_PAGE = """<!DOCTYPE html>
             const data = payload.metrics;
             const thresholdPct = payload.threshold_pct;
             const labels = data.map(d => d.time);
-            document.getElementById('thresholdBadge').textContent = `Порог: +-${thresholdPct}%`;
+            document.getElementById('thresholdBadge').textContent = `Порог алерта: +-${thresholdPct}%`;
             if (!initializedInput) {
                 document.getElementById('thresholdInput').value = thresholdPct;
                 initializedInput = true;
