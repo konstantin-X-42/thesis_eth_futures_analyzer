@@ -5,6 +5,7 @@ from src.domain.models import AnalysisResult
 from src.infrastructure.database import AppSettingORM, Base, MarketMetricORM, PriceAlertORM
 
 
+# noinspection PyTypeChecker
 class MarketRepository:
     """Репозиторий для безопасного сохранения метрик и алертов в PostgreSQL."""
 
