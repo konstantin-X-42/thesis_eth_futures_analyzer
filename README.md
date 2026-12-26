@@ -68,7 +68,7 @@ thesis_eth_futures_analyzer/
 │   ├── __init__.py
 │   ├── test_analyzer.py       # Юнит-тесты математики, фильтрации влияния BTC и срабатывания алертов
 │   ├── test_config.py         # Тесты Fail-Fast валидации переменных окружения
-│   ├── test_dashboard.py      # Тесты HTML-интерфейса и REST API (/api/metrics, /api/alerts)
+│   ├── test_dashboard.py      # Тесты HTML-интерфейса и REST API (/api/metrics, /api/alerts, DELETE)
 │   ├── test_main.py           # Интеграционный тест жизненного цикла сервиса и закрытия соединений
 │   ├── test_repository.py     # Тесты транзакционного сохранения метрик и алертов в БД
 │   └── test_ws_client.py      # Тесты парсинга, отбраковки битых и аномально больших пакетов
