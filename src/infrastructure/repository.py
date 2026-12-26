@@ -2,7 +2,7 @@ from sqlalchemy import delete, select  # web импорт delete для очис
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from src.domain.models import AnalysisResult
-from src.infrastructure.database import Base, MarketMetricORM, PriceAlertORM
+from src.infrastructure.database import Base, MarketMetricORM, PriceAlertORM, AppSettingORM
 
 
 class MarketRepository:
@@ -72,3 +72,25 @@ class MarketRepository:
         async with self._session_factory() as session:  # web открываем асинхронную транзакцию удаления
             async with session.begin():
                 await session.execute(delete(PriceAlertORM))
+
+    # web метод для чтения актуального порога срабатывания из БД (или сохранения значения по умолчанию)
+    async def get_alert_threshold(self, default_threshold: float) -> float:
+        """Возвращает текущий порог алерта из БД (в долях, например 0.01 для 1%)."""
+        async with self._session_factory() as session:  # web открываем сессию чтения/инициализации
+            async with session.begin():
+                setting = await session.get(AppSettingORM, "alert_threshold")
+                if setting is None:
+                    setting = AppSettingORM(key="alert_threshold", value=default_threshold)
+                    session.add(setting)
+                return float(setting.value)
+
+    # web метод для обновления порога срабатывания из веб-интерфейса в реальном времени
+    async def set_alert_threshold(self, new_threshold: float) -> None:
+        """Обновляет порог алерта в БД (передаётся в долях, например 0.001 для 0.1%)."""
+        async with self._session_factory() as session:  # web открываем атомарную транзакцию
+            async with session.begin():
+                setting = await session.get(AppSettingORM, "alert_threshold")
+                if setting is None:
+                    session.add(AppSettingORM(key="alert_threshold", value=new_threshold))
+                else:
+                    setting.value = new_threshold
