@@ -123,8 +123,8 @@ HTML_PAGE = """<!DOCTYPE html>
                         borderColor: '#10b981',
                         backgroundColor: 'rgba(16, 185, 129, 0.1)',
                         fill: true,
-                        borderWidth: 2,
-                        pointRadius: 2,
+                        borderWidth: 1.5,
+                        pointRadius: 0.5,
                         pointBackgroundColor: []
                     },
                     {
