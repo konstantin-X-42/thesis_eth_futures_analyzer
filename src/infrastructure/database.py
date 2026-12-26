@@ -59,3 +59,13 @@ def create_engine_and_session_factory(
         expire_on_commit=False,
     )
     return engine, session_factory
+
+
+# web таблица для динамического хранения актуального порога алерта в БД
+class AppSettingORM(Base):
+    """ORM-модель для хранения динамических настроек системы в БД."""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[float] = mapped_column(Float, nullable=False)
