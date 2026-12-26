@@ -5,6 +5,7 @@ from typing import Any  # web аннотация типов для словар�
 import uvicorn  # web ASGI-сервер для запуска веб-приложения FastAPI
 from fastapi import FastAPI  # web фреймворк для создания веб-интерфейса и API
 from fastapi.responses import HTMLResponse  # web класс ответа для отдачи HTML-страницы браузеру
+from pydantic import BaseModel, Field  # web валидация нового значения порога из веб-формы
 
 from src.config import get_settings  # web загрузка настроек подключения к базе данных из .env
 from src.infrastructure.database import create_engine_and_session_factory  # web фабрика подключения к БД
@@ -14,6 +15,13 @@ from src.infrastructure.repository import MarketRepository  # web репозит
 settings = get_settings()
 engine, session_factory = create_engine_and_session_factory(str(settings.database_url))
 repository = MarketRepository(engine=engine, session_factory=session_factory)
+
+
+# web схема входящего запроса на изменение порога алерта (в процентах от 0.01% до 50%)
+class ThresholdUpdateRequest(BaseModel):
+    """Модель валидации нового порога срабатывания в процентах."""
+
+    threshold_pct: float = Field(gt=0.0, le=50.0)
 
 
 # web корректное закрытие соединений с БД при остановке веб-сервера
@@ -27,7 +35,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 # web создаём экземпляр веб-приложения FastAPI
 app = FastAPI(title="ETHUSDT Futures Analyzer Dashboard", lifespan=lifespan)
 
-# web HTML-шаблон страницы с тремя графиками, линиями порогов, журналом алертов и кнопкой очистки
+# web HTML-шаблон страницы с тремя графиками, настройкой порога и кнопкой очистки журнала
 HTML_PAGE = """<!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -46,6 +54,11 @@ HTML_PAGE = """<!DOCTYPE html>
         .alerts-title { font-size: 15px; font-weight: 600; color: #f87171; }
         .header-actions { display: flex; align-items: center; gap: 10px; }
         .badge { background: #334155; padding: 4px 10px; border-radius: 12px; font-size: 13px; color: #38bdf8; }
+        .threshold-input { width: 70px; background: #0f172a; color: #f8fafc; border: 1px solid #475569;
+                           border-radius: 6px; padding: 3px 8px; font-size: 13px; text-align: right; }
+        .btn-apply { background: #0284c7; color: #ffffff; border: none; padding: 4px 12px;
+                     border-radius: 6px; font-size: 13px; cursor: pointer; transition: background 0.2s; }
+        .btn-apply:hover { background: #0369a1; }
         .btn-clear { background: #dc2626; color: #ffffff; border: none; padding: 4px 12px;
                      border-radius: 6px; font-size: 13px; cursor: pointer; transition: background 0.2s; }
         .btn-clear:hover { background: #b91c1c; }
@@ -67,6 +80,8 @@ HTML_PAGE = """<!DOCTYPE html>
                 <span class="alerts-title">Журнал аномальных отклонений (БД price_alerts)</span>
                 <div class="header-actions">
                     <span id="thresholdBadge" class="badge">Порог: +-1.00%</span>
+                    <input id="thresholdInput" class="threshold-input" type="number" step="0.01" min="0.01" max="50" value="1.00">
+                    <button class="btn-apply" onclick="updateThreshold()">Применить</button>
                     <button class="btn-clear" onclick="clearAlerts()">Очистить журнал</button>
                 </div>
             </div>
@@ -116,7 +131,7 @@ HTML_PAGE = """<!DOCTYPE html>
                         data: [],
                         borderColor: '#ef4444',
                         borderWidth: 1.5,
-                        borderDash: [6, 4],
+                        borderDash: [6, 6],
                         pointRadius: 0
                     },
                     {
@@ -124,7 +139,7 @@ HTML_PAGE = """<!DOCTYPE html>
                         data: [],
                         borderColor: '#ef4444',
                         borderWidth: 1.5,
-                        borderDash: [6, 4],
+                        borderDash: [6, 6],
                         pointRadius: 0
                     }
                 ]
@@ -140,6 +155,8 @@ HTML_PAGE = """<!DOCTYPE html>
             }
         });
 
+        let initializedInput = false;
+
         async function updateDashboard() {
             const [metricsRes, alertsRes] = await Promise.all([
                 fetch('/api/metrics'),
@@ -151,7 +168,11 @@ HTML_PAGE = """<!DOCTYPE html>
             const data = payload.metrics;
             const thresholdPct = payload.threshold_pct;
             const labels = data.map(d => d.time);
-            document.getElementById('thresholdBadge').textContent = `Порог алерта: +-${thresholdPct}%`;
+            document.getElementById('thresholdBadge').textContent = `Порог: +-${thresholdPct}%`;
+            if (!initializedInput) {
+                document.getElementById('thresholdInput').value = thresholdPct;
+                initializedInput = true;
+            }
 
             btcChart.data.labels = labels;
             btcChart.data.datasets[0].data = data.map(d => d.btc);
@@ -161,8 +182,6 @@ HTML_PAGE = """<!DOCTYPE html>
             ethChart.data.datasets[0].data = data.map(d => d.eth);
             ethChart.update();
 
-            // web показываем красные линии порогов только когда движение приближается к порогу (> 50% от порога),
-            // чтобы на спокойном рынке не сплющивать масштаб графика
             const maxAbs = Math.max(...data.map(d => Math.abs(d.own_pct)), 0);
             const showBounds = maxAbs >= thresholdPct * 0.5;
 
@@ -186,6 +205,19 @@ HTML_PAGE = """<!DOCTYPE html>
             }
         }
 
+        // web отправка нового значения порога в процентах на сервер
+        async function updateThreshold() {
+            const val = parseFloat(document.getElementById('thresholdInput').value);
+            if (!isNaN(val) && val > 0 && val <= 50) {
+                await fetch('/api/threshold', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ threshold_pct: val })
+                });
+                await updateDashboard();
+            }
+        }
+
         // web функция отправки запроса на очистку журнала алертов по нажатию кнопки
         async function clearAlerts() {
             await fetch('/api/alerts', { method: 'DELETE' });
@@ -206,13 +238,14 @@ async def index() -> str:
     return HTML_PAGE
 
 
-# web API-маршрут: возвращает последние 300 тиков и текущий порог срабатывания в %
+# web API-маршрут: возвращает последние 300 тиков и актуальный порог из БД в %
 @app.get("/api/metrics")
 async def get_metrics() -> dict[str, Any]:
     """Отдаёт последние 300 тиков и порог срабатывания в JSON."""
+    current_threshold = await repository.get_alert_threshold(settings.alert_threshold)
     rows = await repository.get_recent_metrics(limit=300)
     return {
-        "threshold_pct": round(settings.alert_threshold * 100.0, 4),
+        "threshold_pct": round(current_threshold * 100.0, 4),
         "metrics": [
             {
                 "time": row.timestamp.strftime("%H:%M:%S"),
@@ -238,6 +271,15 @@ async def get_alerts() -> list[dict[str, Any]]:
         }
         for alert in alerts
     ]
+
+
+# web API-маршрут: изменяет порог срабатывания алерта в базе данных
+@app.post("/api/threshold")
+async def post_threshold(body: ThresholdUpdateRequest) -> dict[str, float]:
+    """Сохраняет новый порог срабатывания (переводит % в доли) в БД."""
+    new_threshold = round(body.threshold_pct / 100.0, 6)
+    await repository.set_alert_threshold(new_threshold)
+    return {"threshold_pct": body.threshold_pct}
 
 
 # web API-маршрут: удаляет все записи из журнала алертов в базе данных

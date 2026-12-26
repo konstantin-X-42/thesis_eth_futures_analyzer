@@ -387,6 +387,14 @@ Ctr + C
 docker compose down
 ```
 
+#### Принудительно пересобирает образ только для сервиса analyzer и запускает его в фоновом режиме
+```bash
+docker compose up --build -d analyzer
+```
+#### Перезапуск дашборд
+```bash
+poetry run python -m src.dashboard
+```
 
 #### Пересоздть контейнер, чтобы он подхватил новый порог ALERT_THRESHOLD
 ```bash
