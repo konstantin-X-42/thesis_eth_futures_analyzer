@@ -217,7 +217,7 @@ git add .
 ```
 #### Работает точечно: берёт изменения только из repository.py, а остальные изменённые файлы пока не комитит
 ```bash
-git add src/infrastructure/repository.py
+git add src/dashboard.py
 ```
 ####	Сделайте самый первый коммит
 ```bash
