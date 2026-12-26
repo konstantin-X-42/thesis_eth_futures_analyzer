@@ -605,55 +605,55 @@ if __name__ == "__main__":
 # </html>"""
 
 
-# web маршрут главной страницы: отдаёт браузеру интерфейс с графиками и алертами
-@app.get("/", response_class=HTMLResponse)
-async def index() -> str:
-    """Отдаёт веб-страницу с тремя живыми графиками и журналом алертов."""
-    return HTML_PAGE
-
-
-# web API-маршрут: возвращает последние 300 тиков и текущий порог срабатывания в %
-@app.get("/api/metrics")
-async def get_metrics() -> dict[str, Any]:
-    """Отдаёт последние 300 тиков и порог срабатывания в JSON."""
-    rows = await repository.get_recent_metrics(limit=300)
-    return {
-        "threshold_pct": round(settings.alert_threshold * 100.0, 4),
-        "metrics": [
-            {
-                "time": row.timestamp.strftime("%H:%M:%S"),
-                "btc": row.btc_price,
-                "eth": row.eth_price,
-                "own_pct": round(row.own_window_return * 100.0, 4),
-            }
-            for row in rows
-        ],
-    }
-
-
-# web API-маршрут: возвращает последние 10 алертов из таблицы price_alerts
-@app.get("/api/alerts")
-async def get_alerts() -> list[dict[str, Any]]:
-    """Отдаёт последние 10 сработавших алертов из БД."""
-    alerts = await repository.get_recent_alerts(limit=10)
-    return [
-        {
-            "time": alert.created_at.strftime("%H:%M:%S"),
-            "own_change_pct": round(alert.own_change_pct, 4),
-            "message": alert.message,
-        }
-        for alert in alerts
-    ]
-
-
-# web точка входа для запуска веб-сервера на локальном порту 8000
-def main() -> None:
-    """Запуск веб-сервера визуализации на localhost:8000."""
-    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
-
-
-if __name__ == "__main__":
-    main()
+# # web маршрут главной страницы: отдаёт браузеру интерфейс с графиками и алертами
+# @app.get("/", response_class=HTMLResponse)
+# async def index() -> str:
+#     """Отдаёт веб-страницу с тремя живыми графиками и журналом алертов."""
+#     return HTML_PAGE
+#
+#
+# # web API-маршрут: возвращает последние 300 тиков и текущий порог срабатывания в %
+# @app.get("/api/metrics")
+# async def get_metrics() -> dict[str, Any]:
+#     """Отдаёт последние 300 тиков и порог срабатывания в JSON."""
+#     rows = await repository.get_recent_metrics(limit=300)
+#     return {
+#         "threshold_pct": round(settings.alert_threshold * 100.0, 4),
+#         "metrics": [
+#             {
+#                 "time": row.timestamp.strftime("%H:%M:%S"),
+#                 "btc": row.btc_price,
+#                 "eth": row.eth_price,
+#                 "own_pct": round(row.own_window_return * 100.0, 4),
+#             }
+#             for row in rows
+#         ],
+#     }
+#
+#
+# # web API-маршрут: возвращает последние 10 алертов из таблицы price_alerts
+# @app.get("/api/alerts")
+# async def get_alerts() -> list[dict[str, Any]]:
+#     """Отдаёт последние 10 сработавших алертов из БД."""
+#     alerts = await repository.get_recent_alerts(limit=10)
+#     return [
+#         {
+#             "time": alert.created_at.strftime("%H:%M:%S"),
+#             "own_change_pct": round(alert.own_change_pct, 4),
+#             "message": alert.message,
+#         }
+#         for alert in alerts
+#     ]
+#
+#
+# # web точка входа для запуска веб-сервера на локальном порту 8000
+# def main() -> None:
+#     """Запуск веб-сервера визуализации на localhost:8000."""
+#     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
+#
+#
+# if __name__ == "__main__":
+#     main()
 
 
 # ---------------------рабочий дашборд----------------
