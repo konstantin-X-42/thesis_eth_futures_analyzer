@@ -74,7 +74,7 @@ def test_dashboard_endpoints() -> None:
         assert len(alerts_data) == 1
         assert alerts_data[0]["own_change_pct"] == 1.5
 
-        # web 4. Проверяем изменение порога (кнопка «Применить»): 0.5% должны конвертироваться в 0.005 и сохраниться в БД
+        # web 4. Проверяем изменение порога (кн. «Применить»): 0.5% должны конвертироваться в 0.005 и сохраниться в БД
         threshold_res = client.post("/api/threshold", json={"threshold_pct": 0.5})
         assert threshold_res.status_code == 200
         assert threshold_res.json() == {"threshold_pct": 0.5}

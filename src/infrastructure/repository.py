@@ -2,7 +2,7 @@ from sqlalchemy import delete, select  # web импорт delete для очис
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from src.domain.models import AnalysisResult
-from src.infrastructure.database import Base, MarketMetricORM, PriceAlertORM, AppSettingORM
+from src.infrastructure.database import AppSettingORM, Base, MarketMetricORM, PriceAlertORM
 
 
 class MarketRepository:

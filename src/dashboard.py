@@ -80,7 +80,8 @@ HTML_PAGE = """<!DOCTYPE html>
                 <span class="alerts-title">Журнал аномальных отклонений (БД price_alerts)</span>
                 <div class="header-actions">
                     <span id="thresholdBadge" class="badge">Порог: +-1.00%</span>
-                    <input id="thresholdInput" class="threshold-input" type="number" step="0.01" min="0.01" max="50" value="1.00">
+                    <input id="thresholdInput" class="threshold-input"
+                            type="number" step="0.01" min="0.01" max="50" value="1.00">
                     <button class="btn-apply" onclick="updateThreshold()">Применить</button>
                     <button class="btn-clear" onclick="clearAlerts()">Очистить журнал</button>
                 </div>
