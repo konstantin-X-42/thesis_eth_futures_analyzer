@@ -29,6 +29,8 @@ async def test_run_service_pipeline() -> None:
         patch("src.main.MarketRepository.init_models", new_callable=AsyncMock) as mock_init,
         patch("src.main.MarketRepository.save_result", new_callable=AsyncMock) as mock_save,
         patch("src.main.BinanceStreamClient.stream_synced_points", side_effect=_fake_stream),
+        patch("src.main.MarketRepository.get_alert_threshold", new_callable=AsyncMock, return_value=0.01),
+
     ):
         await run_service()
 
