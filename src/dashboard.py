@@ -293,8 +293,8 @@ async def delete_alerts() -> dict[str, str]:
 
 # web точка входа для запуска веб-сервера на локальном порту 8000
 def main() -> None:
-    """Запуск веб-сервера визуализации на localhost:8000."""
-    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
+    """web-deploy Запуск веб-сервера визуализации."""
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="warning")
 
 
 if __name__ == "__main__":
