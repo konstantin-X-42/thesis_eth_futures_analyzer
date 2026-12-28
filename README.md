@@ -163,34 +163,34 @@ thesis_eth_futures_analyzer/
    poetry install
    ```
 2. Запускаем в фоновом режиме один сервис (контейнер) с именем db, по файлу docker-compose.yml
-```bash
-docker compose up -d db
-```
+    ```bash
+    docker compose up -d db
+    ```
 3. Запускаем приложение
-```bash
-poetry run python -m src.main
-```
+    ```bash
+    poetry run python -m src.main
+    ```
 4. Вкладка терминала 2 — запускаем веб-сервер графиков
-```bash
-poetry run python -m src.dashboard
-```
+    ```bash
+    poetry run python -m src.dashboard
+    ```
 5. Откройте в браузере: **`http://127.0.0.1:8000`**
 #### Остановка
 1. Остановите в обеих вкладках терминала нажатием **`Ctrl + C`**.
 2. Остановливаем контейнер базы данных
-```bash
-docker compose down
-```
+    ```bash
+    docker compose down
+    ```
 
 #### Каманды корректного перезапуска
 1. Пересоздть контейнер, чтобы он подхватил новый порог ALERT_THRESHOLD
-```bash
-docker compose up -d --force-recreate analyzer
-```
+    ```bash
+    docker compose up -d --force-recreate analyzer
+    ```
 2. Очистить старые алерты
-```bash
-docker exec -it eth_analyzer_db psql -U eth_user -d eth_analyzer -c "TRUNCATE TABLE price_alerts;"
-```
+    ```bash
+    docker exec -it eth_analyzer_db psql -U eth_user -d eth_analyzer -c "TRUNCATE TABLE price_alerts;"
+    ```
 
 ---
 
@@ -448,7 +448,7 @@ docker compose up -d db
 poetry run python -m src.main
 #### 2. Вкладка терминала 2 — запусти веб-сервер графиков
 poetry run python -m src.dashboard
-#### Остановка d обеих вкладках терминала нажми
+#### Остановка в обеих вкладках терминала нажми
 Ctrl + C.
 #### 2. Останови контейнер базы данных
 docker compose down

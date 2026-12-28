@@ -7,8 +7,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-eth_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eth_secure_password}
       POSTGRES_DB: ${POSTGRES_DB:-eth_analyzer}
-    ports:
-      - "5434:5432"
+    # web-deploy: закрыл внешний порт 5434, чтобы база не торчала в интернет (доступна только внутри сети Docker)
+    # ports:
+    #   - "5434:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -31,5 +32,62 @@ services:
       ALERT_THRESHOLD: ${ALERT_THRESHOLD:-0.01}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
+  # web-deploy: добавлен сервис веб-дашборда для доступа к интерфейсу по HTTP (порт 80)
+  dashboard:
+    build: .
+    container_name: eth_analyzer_dashboard
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # web-deploy: пробрасываем 80-й порт ВМ на 8000-й порт FastAPI/Uvicorn внутри контейнера
+      - "80:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-eth_user}:${POSTGRES_PASSWORD:-eth_secure_password}@db:5432/${POSTGRES_DB:-eth_analyzer}
+      ALERT_THRESHOLD: ${ALERT_THRESHOLD:-0.01}
+    # web-deploy: переопределяем команду запуска из Dockerfile для старта веб-сервера
+    command: ["python", "-m", "src.dashboard"]
+
 volumes:
   postgres_data:
+
+
+
+#----------до деплой----------
+
+#services:
+#  db:
+#    image: postgres:16-alpine
+#    container_name: eth_analyzer_db
+#    restart: unless-stopped
+#    environment:
+#      POSTGRES_USER: ${POSTGRES_USER:-eth_user}
+#      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eth_secure_password}
+#      POSTGRES_DB: ${POSTGRES_DB:-eth_analyzer}
+#    ports:
+#      - "5434:5432"
+#    volumes:
+#      - postgres_data:/var/lib/postgresql/data
+#    healthcheck:
+#      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-eth_user} -d ${POSTGRES_DB:-eth_analyzer}"]
+#      interval: 5s
+#      timeout: 5s
+#      retries: 5
+#
+#  analyzer:
+#    build: .
+#    container_name: eth_analyzer_app
+#    restart: unless-stopped
+#    depends_on:
+#      db:
+#        condition: service_healthy
+#    environment:
+#      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-eth_user}:${POSTGRES_PASSWORD:-eth_secure_password}@db:5432/${POSTGRES_DB:-eth_analyzer}
+#      BINANCE_WS_URL: ${BINANCE_WS_URL:-wss://stream[ТОЧКА]binance[ТОЧКА]com:9443/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker}
+#      WINDOW_SECONDS: ${WINDOW_SECONDS:-3600}
+#      ALERT_THRESHOLD: ${ALERT_THRESHOLD:-0.01}
+#      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+#
+#volumes:
+#  postgres_data:
