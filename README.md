@@ -166,7 +166,7 @@ thesis_eth_futures_analyzer/
    ```
 4. Записываем в секреты на GitHub новый IP адрес сервера:
    ```
-      Secrets and variables -> Actions -> SSH_HOST -> новый IP адрес
+      Settings -> Secrets and variables -> Actions -> SSH_HOST -> новый IP адрес
    ```
 5. Соберите и запустите все три сервиса (`db`, `analyzer`, `dashboard`) в фоновом режиме:
    ```bash
