@@ -62,13 +62,13 @@ jobs:
     needs: test-and-lint
     runs-on: ubuntu-latest
     steps:
-      # web-deploy: подключение к ВМ по SSH и перезапуск контейнеров
+      # web-deploy: подключение к ВМ по SSH и перезапуск Docker-контейнеров
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SSH_HOST }}
-          # web-deploy: используем имя секрета SERVER_USER, как задано в настройках репозитория
-          username: ${{ secrets.SERVER_USER }}
+          # web-deploy: используем секрет SSH_USER, созданный в настройках репозитория
+          username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             cd ~/app
