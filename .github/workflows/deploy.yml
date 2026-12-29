@@ -1,17 +1,65 @@
-# web-deploy: автоматический деплой на ВМ Yandex Cloud при пуше в ветку
-name: Deploy to Yandex Cloud
+# web-deploy: полный CI/CD пайплайн — сначала проверки и тесты, затем деплой на Yandex Cloud
+name: CI/CD Pipeline (Test & Deploy)
 
 on:
   push:
     branches:
-      # web-deploy: имя ветки, при пуше в которую срабатывает автообновление сервера
+      # web-deploy: ветка, при пуше в которую запускаются проверки и деплой
       - feature/web-dashboard-Deploy
 
 jobs:
-  deploy:
+  # web-deploy: этап 1 — проверка качества кода, безопасности и запуск тестов
+  test-and-lint:
+    name: Quality Checks & Tests
     runs-on: ubuntu-latest
     steps:
-      # web-deploy: подключение к ВМ по SSH и перезапуск Docker-контейнеров
+      # web-deploy: скачиваем код репозитория на раннер GitHub
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # web-deploy: устанавливаем Python 3.12 (как в проекте)
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      # web-deploy: устанавливаем зависимости проекта и инструменты проверки
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-asyncio ruff mypy bandit
+
+      # web-deploy: проверка стиля и форматирования кода через Ruff
+      - name: Lint with Ruff
+        run: |
+          ruff check .
+          ruff format --check .
+
+      # web-deploy: статическая проверка типов через Mypy
+      - name: Type check with Mypy
+        run: mypy src
+
+      # web-deploy: проверка кода на уязвимости безопасности через Bandit
+      - name: Security check with Bandit
+        run: bandit -r src
+
+      # web-deploy: запуск модульных и интеграционных тестов через Pytest
+      - name: Run Pytest
+        run: pytest -v
+
+      # web-deploy: тестовая сборка Docker-образа (проверяем, что Dockerfile не сломан)
+      - name: Test Docker build
+        run: docker build -t eth-analyzer-test .
+
+  # web-deploy: этап 2 — деплой на сервер (запускается ТОЛЬКО если этап 1 прошёл без ошибок)
+  deploy:
+    name: Deploy to Yandex Cloud
+    needs: test-and-lint
+    runs-on: ubuntu-latest
+    steps:
+      # web-deploy: подключение к ВМ по SSH и обновление контейнеров
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
