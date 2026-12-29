@@ -1,0 +1,25 @@
+# web-deploy: автоматический деплой на ВМ Yandex Cloud при пуше в ветку
+name: Deploy to Yandex Cloud
+
+on:
+  push:
+    branches:
+      # web-deploy: имя ветки, при пуше в которую срабатывает автообновление сервера
+      - feature/web-dashboard-Deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # web-deploy: подключение к ВМ по SSH и перезапуск Docker-контейнеров
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ~/app
+            git pull origin feature/web-dashboard-Deploy
+            docker compose up -d --build
+            docker image prune -f
