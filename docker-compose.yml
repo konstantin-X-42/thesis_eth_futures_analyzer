@@ -1,77 +1,53 @@
-# web-deploy: полный CI/CD пайплайн под Poetry и Python 3.11
-name: CI/CD Pipeline (Test & Deploy)
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: eth_analyzer_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-eth_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eth_secure_password}
+      POSTGRES_DB: ${POSTGRES_DB:-eth_analyzer}
+    # web-deploy: закрыли внешний порт 5434, чтобы база не торчала в интернет
+    # ports:
+    #   - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-eth_user} -d ${POSTGRES_DB:-eth_analyzer}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-on:
-  push:
-    branches:
-      # web-deploy: ветка, при пуше в которую запускаются проверки и деплой
-      - feature/web-dashboard-Deploy
+  analyzer:
+    build: .
+    container_name: eth_analyzer_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-eth_user}:${POSTGRES_PASSWORD:-eth_secure_password}@db:5432/${POSTGRES_DB:-eth_analyzer}
+      BINANCE_WS_URL: ${BINANCE_WS_URL:-wss://https://binance.com}
+      WINDOW_SECONDS: ${WINDOW_SECONDS:-3600}
+      ALERT_THRESHOLD: ${ALERT_THRESHOLD:-0.01}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
-jobs:
-  # web-deploy: этап 1 — проверка качества кода, безопасности и запуск тестов через Poetry
-  test-and-lint:
-    name: Quality Checks & Tests
-    runs-on: ubuntu-latest
-    steps:
-      # web-deploy: скачиваем код репозитория на раннер GitHub
-      - name: Checkout code
-        uses: actions/checkout@v4
+  # web-deploy: добавлен сервис веб-дашборда для доступа к интерфейсу по HTTP (порт 80)
+  dashboard:
+    build: .
+    container_name: eth_analyzer_dashboard
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # web-deploy: пробрасываем 80-й порт ВМ на 8000-й порт FastAPI/Uvicorn внутри контейнера
+      - "80:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-eth_user}:${POSTGRES_PASSWORD:-eth_secure_password}@db:5432/${POSTGRES_DB:-eth_analyzer}
+      ALERT_THRESHOLD: ${ALERT_THRESHOLD:-0.01}
+    # web-deploy: переопределяем команду запуска из Dockerfile для старта веб-сервера
+    command: ["python", "-m", "src.dashboard"]
 
-      # web-deploy: устанавливаем Python 3.11 (как в локальном окружении проекта)
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      # web-deploy: устанавливаем Poetry для управления зависимостями из pyproject.toml
-      - name: Install Poetry
-        uses: snok/install-poetry@v1
-        with:
-          virtualenvs-create: true
-          virtualenvs-in-project: true
-
-      # web-deploy: устанавливаем все зависимости проекта (включая dev-инструменты)
-      - name: Install dependencies
-        run: poetry install --no-interaction
-
-      # web-deploy: проверка стиля и форматирования кода через Ruff
-      - name: Lint with Ruff
-        run: |
-          poetry run ruff check .
-          poetry run ruff format --check .
-
-      # web-deploy: статическая проверка типов через Mypy
-      - name: Type check with Mypy
-        run: poetry run mypy src
-
-      # web-deploy: проверка кода на уязвимости безопасности через Bandit
-      - name: Security check with Bandit
-        run: poetry run bandit -r src
-
-      # web-deploy: запуск тестов через Pytest
-      - name: Run Pytest
-        run: poetry run pytest -v
-
-      # web-deploy: тестовая сборка Docker-образа перед отправкой на сервер
-      - name: Test Docker build
-        run: docker build -t eth-analyzer-test .
-
-  # web-deploy: этап 2 — деплой на сервер (запускается ТОЛЬКО после успеха этапа 1)
-  deploy:
-    name: Deploy to Yandex Cloud
-    needs: test-and-lint
-    runs-on: ubuntu-latest
-    steps:
-      # web-deploy: подключение к ВМ по SSH и перезапуск Docker-контейнеров
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          # web-deploy: используем секрет SSH_USER, созданный в настройках репозитория
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            cd ~/app
-            git pull origin feature/web-dashboard-Deploy
-            docker compose up -d --build
-            docker image prune -f
+volumes:
+  postgres_data:
