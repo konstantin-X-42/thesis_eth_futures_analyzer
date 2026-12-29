@@ -158,6 +158,7 @@ thesis_eth_futures_analyzer/
 `).
 2. Подключение через терминал с удержанием соединения с сервером:
    ```bash
+   Win + R -> cmd
    ssh -o ServerAliveInterval=60 user@IP_адрес сервера
    ```
 3. Переходим в папку с проектом:
