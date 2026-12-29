@@ -80,6 +80,8 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          # web-deploy: увеличиваем таймаут SSH-соединения до 60 секунд для стабильного подключения из GitHub
+          timeout: 60s
           script: |
             cd ~/app
             # web-deploy: переключаемся на ветку, вызвавшую деплой (feature/web-dashboard-Deploy или main), и обновляем код
