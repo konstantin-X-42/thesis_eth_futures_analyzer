@@ -1,6 +1,6 @@
 # Анализатор собственного движения цены ETH/USDT в реальном времени <img width="137" height="41" alt="Skypro" src="https://github.com/user-attachments/assets/ac708293-d4d3-4222-980d-a89643052ae0" />
 
-Программный комплекс на базе Python для выявления независимых ценовых движений `ETHUSDT` в реальном времени с математическим исключением рыночного влияния `BTCUSDT`, сохранением истории в PostgreSQL и интерактивной веб-визуализацией.
+Программный комплекс на базе Python для выявления независимых ценовых движений ETHUSDT в реальном времени с математическим исключением рыночного влияния BTCUSDT, сохранением истории в PostgreSQL, интерактивной веб-визуализацией и автоматизированным конвейером развёртывания (CI/CD) в Yandex Cloud.
 
 ---
 
@@ -50,6 +50,9 @@ $$\Delta P^{own}_{60m} = \exp\left(\sum_{i=t-N+1}^{t} r^{own}_{ETH, i}\right) - 
 
 ```text
 thesis_eth_futures_analyzer/
+├── .github/
+│   └── workflows/
+│       └── deploy.yml         # Трёхэтапный CI/CD пайплайн GitHub Actions (Secrets -> Tests -> Deploy)
 ├── src/
 │   ├── __init__.py
 │   ├── config.py              # Валидируемая конфигурация через Pydantic Settings (.env)
@@ -64,7 +67,7 @@ thesis_eth_futures_analyzer/
 │   │   ├── repository.py      # Запись метрик/алертов и выборка последних данных для дашборда
 │   │   └── ws_client.py       # Асинхронный WebSocket-клиент Binance с реконнектом и Pydantic-валидацией
 │   └── main.py                # Точка входа сборщика, оркестратор пайплайна и Graceful Shutdown
-├── tests/                     # Автотесты pytest (итоговое покрытие 85.89% при пороге ≥ 75%)
+├── tests/                     # Автотесты pytest (итоговое покрытие 85.89% при пороге >= 75%)
 │   ├── __init__.py
 │   ├── test_analyzer.py       # Юнит-тесты математики, фильтрации влияния BTC и срабатывания алертов
 │   ├── test_config.py         # Тесты Fail-Fast валидации переменных окружения
@@ -76,25 +79,25 @@ thesis_eth_futures_analyzer/
 ├── .env.example               # Шаблон переменных окружения без реальных паролей
 ├── .gitignore                 # Исключение локальных секретов, кэша и виртуального окружения
 ├── Dockerfile                 # Сборка образа от непривилегированного пользователя (appuser)
-├── docker-compose.yml         # Оркестрация сервисов analyzer и PostgreSQL 16 с healthcheck
+├── docker-compose.yml         # Оркестрация сервисов db, analyzer и dashboard с healthcheck
 ├── poetry.lock                # Зафиксированные версии и хеши зависимостей
 ├── pyproject.toml             # Конфигурация Poetry, ruff (PEP 8 + bandit), mypy --strict и pytest
 └── README.md                  # Математическое обоснование, архитектура и инструкция по запуску
-
 ```
 
 ---
 
-## 4. Реализованные меры безопасности кода
+## 4. Реализованные меры безопасности кода и инфраструктуры
 
-1. **Защита от утечки секретов:** параметры подключения к СУБД и настройки вынесены в переменные окружения (`.env`), исключены из Git и контекста сборки Docker (`.dockerignore`).
+1. **Защита от утечки секретов:** параметры подключения к СУБД и настройки вынесены в переменные окружения (`.env`), исключены из Git и контекста сборки Docker (`.dockerignore`). Ключи доступа к облаку хранятся в зашифрованном хранилище GitHub Secrets.
 2. **Fail-Fast валидация конфигурации:** `pydantic-settings` проверяет формат DSN, URL сокета, допустимые границы параметров и белый список уровней логирования (защита от *Log Injection*) при старте сервиса.
 3. **Защита от некорректных и вредоносных сетевых пакетов:** входящие WebSocket-сообщения ограничены по размеру (`max_size=16_384` байт, защита от исчерпания памяти / DoS) и проходят строгую валидацию схемы Pydantic (`price > 0`, `event_time_ms > 0`).
 4. **Иммутабельность доменных данных:** модели `SyncedPricePoint` и `AnalysisResult` объявлены с `frozen=True, slots=True`, что исключает несанкционированную модификацию данных между слоями.
 5. **Численная устойчивость:** проверка входных котировок на конечность (`math.isfinite`) и отсечение деления на ноль при нулевой дисперсии `BTCUSDT` (`variance_num <= 1e-18`).
 6. **Защита от SQL-инъекций и целостность данных:** взаимодействие с PostgreSQL реализовано исключительно через параметризованные запросы SQLAlchemy 2.0 ORM в рамках атомарных транзакций (`async with session.begin()`).
 7. **Принцип минимальных привилегий в Docker:** приложение внутри контейнера запускается от непривилегированного системного пользователя `appuser` (UID `10001`) без интерактивной оболочки (`/bin/false`).
-8. **Статический анализ и аудит:** код проверен линтером `ruff` (включая правила безопасности `S`), строгим анализатором типов `mypy --strict` и сканером уязвимостей `bandit`.
+8. **Сетевая изоляция БД и доступ по SSH:** порт PostgreSQL (5434:5432) привязан исключительно к локальному интерфейсу 127.0.0.1 (недоступен из внешней сети), внешний трафик регулируется группами безопасности Yandex Cloud, а для деплоя используется выделенный криптографический ключ Ed25519.
+9. **Статический анализ и аудит:** код проверен линтером `ruff` (включая правила безопасности `S`), строгим анализатором типов `mypy --strict` и сканером уязвимостей `bandit`.
 
 ---
 
@@ -104,7 +107,7 @@ thesis_eth_futures_analyzer/
 * **Сеть и валидация:** `websockets`, `pydantic` v2, `pydantic-settings`
 * **База данных:** PostgreSQL 16, `SQLAlchemy` 2.0 (async), `asyncpg`
 * **Веб-визуализация:** `FastAPI`, `Uvicorn`, `Chart.js`
-* **Контейнеризация:** Docker, Docker Compose
+* **Контейнеризация:** Docker, Docker Compose, Yandex Cloud (Compute Cloud, Ubuntu)
 * **Инструменты качества и тестирования:** Poetry, `pytest`, `pytest-asyncio`, `pytest-cov`, `httpx`, `ruff`, `mypy`, `bandit`
 
 
@@ -130,330 +133,108 @@ thesis_eth_futures_analyzer/
 
 ---
 
-## 7. Инструкция по запуску
+## 7. Развёртывание в Yandex Cloud и CI/CD (GitHub Actions)
 
-### Запуск (Docker Compose + веб-дашборд)
-1. Создайте `.env` на основе `.env.example` (актуальный URL потока: `wss://stream.binance.com:9443/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker`)
-2. Запустите базу данных PostgreSQL и сборщик котировок в фоне:
+### Микросервисная архитектура развёртывания
+В продуктивной среде (**Yandex Cloud**) с помощью `docker-compose.yml` поднимаются три взаимосвязанных контейнера в единой внутренней сети Docker с политикой автоматического перезапуска `restart: unless-stopped`:
+
+1. **`eth_analyzer_db` (`db`)** — база данных PostgreSQL 16 с сохранением данных в постоянный том (`postgres_data`) и проверкой готовности (`healthcheck`).
+2. **`eth_analyzer_app` (`analyzer`)** — фоновый сборщик котировок с Binance и расчётный модуль, запускающийся только после готовности БД.
+3. **`eth_analyzer_dashboard` (`dashboard`)** — веб-сервер FastAPI/Uvicorn, принимающий запросы по HTTP (порт `80` ВМ проброшен на порт `8000` контейнера).
+
+### Трёхэтапный пайплайн CI/CD (`.github/workflows/deploy.yml`)
+При каждом `git push` или слиянии в ветки `feature/web-dashboard-Deploy` и `main` автоматически запускается конвейер непрерывной интеграции и доставки:
+
+* **Этап 1 (`1. Check Secrets`)** — проверка наличия обязательных секретов (`SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`) в хранилище GitHub Secrets.
+* **Этап 2 (`2. Quality Checks & Tests`)** — установка зависимостей через Poetry и последовательный прогон проверок: `ruff check`, `ruff format --check`, `mypy src`, `bandit -r src`, `pytest -v` и тестовая сборка Docker-образа (`docker build`). При ошибке на любом шаге обновление сервера блокируется.
+* **Этап 3 (`3. Deploy to Yandex Cloud`)** — выполняется только после успеха Этапа 2: подключение к виртуальной машине Yandex Cloud по SSH, получение актуального кода целевой ветки (`git pull`), пересборка и перезапуск контейнеров (`docker compose up -d --build`) и очистка устаревших образов (`docker image prune -f`).
+
+---
+
+## 8. Инструкция по запуску
+
+### Вариант 1. Полный запуск в Docker Compose (Продакшн / Сервер)
+1. Создайте `.env` на основе `.env.example` (для контейнеров используется адрес БД `@db:5432`, URL потока: `wss://stream.binance.com:9443/stream?streams=btcusdt@miniTicker/ethusdt@miniTicker
+`).
+2. Подключение через терминал с удержанием соединения с сервером:
+   ```bash
+   ssh -o ServerAliveInterval=60 user@IP_адрес сервера
+   ```
+2. Соберите и запустите все три сервиса (`db`, `analyzer`, `dashboard`) в фоновом режиме:
    ```bash
    docker compose up --build -d
    ```
-3. Запустите веб-дашборд визуализации:
+3. Откройте дашборд в браузере: **`http://<Публичный_IP_сервера>`** (порт `80`).
    ```bash
-   poetry run python -m src.dashboard
+      http://153.51.188.47/   # пример
    ```
-4. Откройте в браузере: **`http://127.0.0.1:8000`**
-
-5. Просмотр логов работы в реальном времени:
+4. Проверка статуса и логов в реальном времени:
    ```bash
+   docker compose ps
    docker compose logs -f analyzer
+   Ctr + C   # остановка логов
    ```
-   
-### Остановка
-1. Остановите веб-сервер в терминале нажатием **`Ctrl + C`**.
-2. Остановите фоновые контейнеры:
+5. Остановка всех контейнеров:
    ```bash
    docker compose down
    ```
 
-### Локальный запуск для разработки и тестирования
-
-1. Установите зависимости через Poetry
+### Вариант 2. Локальный запуск для разработки и отладки (PyCharm / Windows)
+1. Установите зависимости через Poetry:
    ```bash
    poetry install
    ```
-2. Запускаем в фоновом режиме один сервис (контейнер) с именем db, по файлу docker-compose.yml
-    ```bash
-    docker compose up -d db
-    ```
-3. Запускаем приложение
-    ```bash
-    poetry run python -m src.main
-    ```
-4. Вкладка терминала 2 — запускаем веб-сервер графиков
-    ```bash
-    poetry run python -m src.dashboard
-    ```
-5. Откройте в браузере: **`http://127.0.0.1:8000`**
-#### Остановка
-1. Остановите в обеих вкладках терминала нажатием **`Ctrl + C`**.
-2. Остановливаем контейнер базы данных
-    ```bash
-    docker compose down
-    ```
-
-#### Каманды корректного перезапуска
-1. Пересоздть контейнер, чтобы он подхватил новый порог ALERT_THRESHOLD
-    ```bash
-    docker compose up -d --force-recreate analyzer
-    ```
-2. Очистить старые алерты
-    ```bash
-    docker exec -it eth_analyzer_db psql -U eth_user -d eth_analyzer -c "TRUNCATE TABLE price_alerts;"
-    ```
+2. Убедитесь, что в локальном `.env` указан адрес БД `127.0.0.1:5434`, и запустите только контейнер базы данных:
+   ```bash
+   docker compose up -d db
+   ```
+3. В первой вкладке терминала запустите сборщик котировок и анализатор:
+   ```bash
+   poetry run python -m src.main
+   ```
+4. Во второй вкладке терминала запустите веб-сервер визуализации:
+   ```bash
+   poetry run python -m src.dashboard
+   ```
+5. Откройте локальный дашборд в браузере: **`http://127.0.0.1:8000`**.
+6. Для остановки нажмите **`Ctrl + C`** в обеих вкладках терминала и остановите контейнер БД:
+   ```bash
+   docker compose down
+   ```
 
 ---
 
-## 8. Тестирование и проверка качества кода
+## 9. Тестирование и проверка качества кода
 
 Запуск модульных и интеграционных тестов с расчётом покрытия (установлен порог `--cov-fail-under=75`, фактическое покрытие — **84.15%**):
+
 ```bash
 poetry run pytest          # Юнит- и интеграционные тесты (покрытие 84.15% при пороге >= 75%)
 poetry run ruff check .    # Проверка стиля кода (PEP 8) и базовых правил безопасности
+poetry run ruff format .   # Автоматическое форматирование кода
 poetry run mypy src        # Строгая статическая проверка типов
 poetry run bandit -r src   # Аудит безопасности исходного кода
 ```
 
 ---
-## Основные команды
 
-####	Установим Git-репозиторий для проекта
-```bash 
-git init
-```
-####	Добавьте файлы проекта под контроль Git
+## 10. Шпаргалка по основным командам эксплуатации
+
+### Управление Git и ветками
 ```bash
-git add .
-```
-#### Работает точечно: берёт изменения только из repository.py, а остальные изменённые файлы пока не комитит
-```bash
-git add src/dashboard.py
-```
-####	Сделайте самый первый коммит
-```bash
-git commit -m "Initial commit"
-```
-####	Назовите главную ветку main
-```bash
-git branch -M main
-```
-#### Связываем локальный репозиторий с удаленным на GitHub
-```bash
-git remote add origin https://github.com/konstantin-X-42/thesis_eth_futures_analyzer.git
-```
-#### Отправьте основную ветку в удаленный репозиторий GitHub
-```bash
-git push -u origin main
-```
-#### Создаём рабочую ветку feature
-```bash
-git checkout -b develop
-```
-#### Отправить ветку на GitHub
-```bash
-git push origin develop
+git status                                      # Проверка изменённых файлов
+git add .                                       # Добавление всех изменений в индекс
+git commit -m "web-deploy: update feature"      # Фиксация коммита
+git push origin feature/web-dashboard-Deploy    # Отправка на GitHub (запускает CI/CD)
+git fetch --all                                 # Получение информации обо всех ветках с сервера
+git checkout -b develop                         # Создание и переключение на новую ветку
 ```
 
-
-#### Установка линтеров и форматеров
+### Управление Docker и базой данных
 ```bash
-poetry add --group dev ruff mypy bandit pytest pytest-asyncio pytest-cov
+docker compose up -d --build                    # Пересборка образов и запуск всех сервисов в фоне
+docker compose up -d --force-recreate analyzer  # Пересоздание контейнера для применения нового .env
+docker compose build --no-cache                 # Сборка образов с нуля без использования кэша
+docker image prune -f                           # Очистка неиспользуемых старых образов Docker
+docker exec -it eth_analyzer_db psql -U eth_user -d eth_analyzer -c "TRUNCATE TABLE price_alerts;"  # Очистка таблицы алертов
 ```
-#### Установка рабочих библиотек для проекта
-```bash
-poetry add pydantic pydantic-settings websockets sqlalchemy asyncpg
-```
-#### Библиотека greenlet для асинхронной работы SQLAlchemy
-```bash
-poetry add greenlet
-```
-
-#### Запуск автоформатера ruff
-```bash
-poetry run ruff format .
-```
-
-#### Проверка порта 5433
-```bash
-Test-NetConnection -ComputerName 127.0.0.1 -Port 5433
-```
-
-#### Создать базу данных thesis_eth_futures_analyzer
-```bash
-psql -U postgres -h 127.0.0.1 -p 5433 -c "CREATE DATABASE thesis_eth_futures_analyzer;"
-```
-
-#### Запусти контейнер с базой данной одной командой
-```bash
-docker compose up -d db
-```
-
-#### Вычисляет версии всех зависимостей Python-проекта по файлу pyproject.toml и записывает их в файл poetry.lock
-```bash
-poetry lock
-```
-
-#### Пересобираем образы сервисов из docker-compose.yml и запускаем все контейнеры проекта в фоновом режиме
-```bash
-docker compose up --build -d
-```
----
-
----
-#### Запускаем линтер ruff для проверки качества, стиля и поиска потенциальных ошибок во всех Python-файлах проекта
-```bash
-poetry run ruff check .
-```
-#### Проверяем код в проекте с помощью линтера ruff и автоматически исправляет все безопасные стилистические и синтаксические ошибки
-poetry run ruff check --fix .
-
-#### Запускаем статический анализатор типов mypy проверки кода внутри папки src (внутри виртуального окружения Poetry)
-```bash
-poetry run mypy src
-```
-#### Запускаем проверку безопасности Python-кода в папке src внутри виртуального окружения Poetry
-```bash
-poetry run bandit -r src
-```
-#### Запускаем тестирование проекта (через библиотеку pytest) внутри изолированного виртуального окружения
-```bash
-poetry run pytest
-```
-#### Пересобираем Docker-образы «с чистого листа», игнорируя сохраненный кэш предыдущих сборок, не запускает сами контейнеры
-```bash
-docker compose build --no-cache
-```
----
-### Вариант 1. Запустить всё в Docker 
-
----
-
-#### Запустить все сервисы (контейнеры), описанные в файле docker-compose.yml, в фоновом режиме
-```bash
-docker compose up -d
-```
-#### Выводим в терминал журнал работы (логи) конкретного контейнера с именем analyzer в режиме реального времени
-```bash
-docker compose logs -f analyzer
-```
-#### Запускаем приложение
-```bash
-poetry run python -m src.main
-```
-#### Остановить приложение контейнеры работают в фоне
-```bash
-Ctr + C
-```
-#### Остановить Docker Compose и удалить контейнеры
-```bash
-docker compose down
-```
-
----
-### Вариант 2. Запустить локально через Poetry
-
----
-#### Запускаем в фоновом режиме один сервис (контейнер) с именем db, по файлу docker-compose.yml
-```bash
-docker compose up -d db
-```
-#### Запускаем приложение
-```bash
-poetry run python -m src.main
-```
-#### Остановить приложения
-```bash
-Ctr + C
-```
-#### Остановить контейнер с базой данных PostgreSQL
-```bash
-docker compose stop db
-```
-
-
-
----
-Вариант 2. Полностью локальный запуск через Poetry (для отладки в PyCharm)
-
----
-#### Запускаем в фоновом режиме один сервис (контейнер) с именем db, по файлу docker-compose.yml
-```bash
-docker compose up -d db
-```
-#### Запускаем приложение
-```bash
-poetry run python -m src.main
-```
-#### 2. Вкладка терминала 2 — запусти веб-сервер графиков
-```bash
-poetry run python -m src.dashboard
-```
-#### Остановка в обеих вкладках терминала
-```bash
-Ctr + C
-```
-#### 2. Остановливаем контейнер базы данных
-```bash
-docker compose down
-```
-
-#### Принудительно пересобирает образ только для сервиса analyzer и запускает его в фоновом режиме
-```bash
-docker compose up --build -d analyzer
-```
-#### Перезапуск дашборд
-```bash
-poetry run python -m src.dashboard
-```
-
-#### Пересоздть контейнер, чтобы он подхватил новый порог ALERT_THRESHOLD
-```bash
-docker compose up -d --force-recreate analyzer
-```
-#### Очистить старые алерты
-```bash
-docker exec -it eth_analyzer_db psql -U eth_user -d eth_analyzer -c "TRUNCATE TABLE price_alerts;"
-```
-
-
-
-#### Устанавливаем веб-фреймворк fastapi и сервер uvicorn
-```bash
-poetry add fastapi uvicorn
-```
-#### Запускаем веб-сервер визуализации
-```bash
-poetry run python -m src.dashboard
-```
-#### Установливаем httpx в dev-зависимости
-```bash
-poetry add --group dev httpx
-```
-
-
-### Запуск и остановка с вебкой
-
----
-Вариант 1. Гибридный запуск (рекомендуемый)
-
----
-#### Запусти базу данных и анализатор цен в фоне
-docker compose up -d
-#### Запусти веб-сервер с графиками
-poetry run python -m src.dashboard
-#### Выводим в терминал журнал работы (логи) конкретного контейнера с именем analyzer в режиме реального времени
-```bash
-docker compose logs -f analyzer
-```
-#### Остановить Docker Compose и удалить контейнеры
-```bash
-docker compose down
-```
----
-Вариант 2. Полностью локальный запуск через Poetry (для отладки в PyCharm)
-
----
-#### 1. Вкладка терминала 1 — запусти только базу PostgreSQL и анализатор
-docker compose up -d db
-poetry run python -m src.main
-#### 2. Вкладка терминала 2 — запусти веб-сервер графиков
-poetry run python -m src.dashboard
-#### Остановка в обеих вкладках терминала нажми
-Ctrl + C.
-#### 2. Останови контейнер базы данных
-docker compose down
-
-#### Пересоздть контейнер, чтобы он подхватил новый порог ALERT_THRESHOLD
-docker compose up -d --force-recreate analyzer
-#### Очистить старые алерты
-docker exec -it eth_analyzer_db psql -U eth_user -d eth_analyzer -c "TRUNCATE TABLE price_alerts;"
