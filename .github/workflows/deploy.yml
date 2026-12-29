@@ -30,9 +30,9 @@ jobs:
           virtualenvs-create: true
           virtualenvs-in-project: true
 
-      # web-deploy: устанавливаем все зависимости проекта (включая dev-инструменты)
+      # web-deploy: устанавливаем все зависимости проекта без упаковки самого проекта (--no-root)
       - name: Install dependencies
-        run: poetry install --no-interaction
+        run: poetry install --no-interaction --no-root
 
       # web-deploy: проверка стиля и форматирования кода через Ruff
       - name: Lint with Ruff
