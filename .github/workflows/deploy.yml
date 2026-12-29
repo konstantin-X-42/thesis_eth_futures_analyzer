@@ -48,8 +48,10 @@ jobs:
       - name: Security check with Bandit
         run: poetry run bandit -r src
 
-      # web-deploy: запуск тестов через Pytest
+      # web-deploy: запуск тестов через Pytest с передачей тестовой переменной DATABASE_URL
       - name: Run Pytest
+        env:
+          DATABASE_URL: "postgresql+asyncpg://test:test@localhost:5432/test_db"
         run: poetry run pytest -v
 
       # web-deploy: тестовая сборка Docker-образа перед отправкой на сервер
