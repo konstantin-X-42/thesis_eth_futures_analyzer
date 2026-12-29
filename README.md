@@ -177,6 +177,7 @@ thesis_eth_futures_analyzer/
 5. Остановка всех контейнеров:
    ```bash
    docker compose down
+   Ctr + D   # отключение от сервера
    ```
 
 ### Вариант 2. Локальный запуск для разработки и отладки (PyCharm / Windows)
