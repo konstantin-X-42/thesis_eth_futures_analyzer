@@ -20,9 +20,7 @@ class MarketMetricORM(Base):
     __tablename__ = "market_metrics"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    timestamp: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), index=True, nullable=False
-    )
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True, nullable=False)
     eth_price: Mapped[float] = mapped_column(Float, nullable=False)
     btc_price: Mapped[float] = mapped_column(Float, nullable=False)
     beta: Mapped[float] = mapped_column(Float, nullable=False)

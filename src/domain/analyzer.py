@@ -98,10 +98,7 @@ class RollingBetaAnalyzer:
 
         # Суммарное собственное изменение цены ETH за окно: exp(sum(r_own)) - 1
         own_window_return = math.exp(self._sum_own) - 1.0
-        is_alert = (
-            len(self._samples) >= min(60, self._window_size)
-            and abs(own_window_return) >= self._alert_threshold
-        )
+        is_alert = len(self._samples) >= min(60, self._window_size) and abs(own_window_return) >= self._alert_threshold
 
         return AnalysisResult(
             timestamp=point.timestamp,
