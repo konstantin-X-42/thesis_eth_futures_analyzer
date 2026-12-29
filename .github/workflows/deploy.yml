@@ -4,8 +4,9 @@ name: CI/CD Pipeline (Test & Deploy)
 on:
   push:
     branches:
-      # web-deploy: ветка, при пуше в которую запускаются проверки и деплой
+      # web-deploy: деплой срабатывает и при пуше в ветку разработки, и при слиянии в main
       - feature/web-dashboard-Deploy
+      - main
 
 jobs:
   # web-deploy: этап 1 — проверка качества кода, безопасности и запуск тестов через Poetry
@@ -13,48 +14,39 @@ jobs:
     name: Quality Checks & Tests
     runs-on: ubuntu-latest
     steps:
-      # web-deploy: скачиваем код репозитория на раннер GitHub
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # web-deploy: устанавливаем Python 3.11 (как в локальном окружении проекта)
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      # web-deploy: устанавливаем Poetry для управления зависимостями из pyproject.toml
       - name: Install Poetry
         uses: snok/install-poetry@v1
         with:
           virtualenvs-create: true
           virtualenvs-in-project: true
 
-      # web-deploy: устанавливаем все зависимости проекта без упаковки самого проекта (--no-root)
       - name: Install dependencies
         run: poetry install --no-interaction --no-root
 
-      # web-deploy: проверка стиля и форматирования кода через Ruff
       - name: Lint with Ruff
         run: |
           poetry run ruff check .
           poetry run ruff format --check .
 
-      # web-deploy: статическая проверка типов через Mypy
       - name: Type check with Mypy
         run: poetry run mypy src
 
-      # web-deploy: проверка кода на уязвимости безопасности через Bandit
       - name: Security check with Bandit
         run: poetry run bandit -r src
 
-      # web-deploy: запуск тестов через Pytest с передачей тестовой переменной DATABASE_URL
       - name: Run Pytest
         env:
           DATABASE_URL: "postgresql+asyncpg://test:test@localhost:5432/test_db"
         run: poetry run pytest -v
 
-      # web-deploy: тестовая сборка Docker-образа перед отправкой на сервер
       - name: Test Docker build
         run: docker build -t eth-analyzer-test .
 
@@ -64,16 +56,17 @@ jobs:
     needs: test-and-lint
     runs-on: ubuntu-latest
     steps:
-      # web-deploy: подключение к ВМ по SSH и перезапуск Docker-контейнеров
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.SSH_HOST }}
-          # web-deploy: используем секрет SSH_USER, созданный в настройках репозитория
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             cd ~/app
-            git pull origin feature/web-dashboard-Deploy
+            # web-deploy: переключаемся на ветку, вызвавшую деплой (feature/web-dashboard-Deploy или main), и обновляем код
+            git fetch origin ${{ github.ref_name }}
+            git checkout ${{ github.ref_name }}
+            git pull origin ${{ github.ref_name }}
             docker compose up -d --build
             docker image prune -f
