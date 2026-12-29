@@ -1,5 +1,5 @@
-# web-deploy: полный CI/CD пайплайн под Poetry и Python 3.11
-name: CI/CD Pipeline (Test & Deploy)
+# web-deploy: трёхэтапный CI/CD пайплайн (1. Секреты -> 2. Тесты -> 3. Деплой)
+name: CI/CD Pipeline (Secrets -> Tests -> Deploy)
 
 on:
   push:
@@ -9,9 +9,27 @@ on:
       - main
 
 jobs:
-  # web-deploy: этап 1 — проверка качества кода, безопасности и запуск тестов через Poetry
+  # web-deploy: ЭТАП 1 — проверка наличия всех обязательных секретов перед запуском тестов и деплоя
+  check-secrets:
+    name: 1. Check Secrets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify required secrets exist
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_PRIVATE_KEY" ]; then
+            echo "Ошибка: не заданы обязательные секреты SSH_HOST, SSH_USER или SSH_PRIVATE_KEY!"
+            exit 1
+          fi
+          echo "Все необходимые секреты настроены корректно."
+
+  # web-deploy: ЭТАП 2 — проверка качества кода, безопасности и запуск тестов (запускается ТОЛЬКО после проверки секретов)
   test-and-lint:
-    name: Quality Checks & Tests
+    name: 2. Quality Checks & Tests
+    needs: check-secrets
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -50,9 +68,9 @@ jobs:
       - name: Test Docker build
         run: docker build -t eth-analyzer-test .
 
-  # web-deploy: этап 2 — деплой на сервер (запускается ТОЛЬКО после успеха этапа 1)
+  # web-deploy: ЭТАП 3 — деплой на сервер (запускается ТОЛЬКО после успешного прохождения тестов)
   deploy:
-    name: Deploy to Yandex Cloud
+    name: 3. Deploy to Yandex Cloud
     needs: test-and-lint
     runs-on: ubuntu-latest
     steps:
